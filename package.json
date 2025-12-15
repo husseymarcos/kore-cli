@@ -1,0 +1,62 @@
+{
+  "name": "kore-cli",
+  "version": "0.1.0",
+  "description": "Developer-first CLI project management tool that lives natively within your codebase",
+  "module": "index.ts",
+  "type": "module",
+  "main": "index.ts",
+  "bin": {
+    "kore": "./index.ts"
+  },
+  "keywords": [
+    "cli",
+    "project-management",
+    "kanban",
+    "git",
+    "tui",
+    "task-management"
+  ],
+  "author": "",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/husseymarcos/kore-cli.git"
+  },
+  "engines": {
+    "bun": ">=1.0.0"
+  },
+  "files": [
+    "index.ts",
+    "src/**/*",
+    "tsconfig.json"
+  ],
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/ink-big-text": "^1.2.4",
+    "@types/node": "^24.10.2",
+    "@types/react": "^19.2.7"
+  },
+  "peerDependencies": {
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "commander": "^14.0.2",
+    "gray-matter": "^4.0.3",
+    "ink": "^6.5.1",
+    "ink-big-text": "^2.0.0",
+    "ink-select-input": "^6.2.0",
+    "ink-spinner": "^5.0.0",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "simple-git": "^3.30.0",
+    "zod": "^4.1.13",
+    "zustand": "^5.0.9"
+  },
+  "scripts": {
+    "build": "bun build --compile --minify --target=bun index.ts -o dist/kore",
+    "build:macos": "bun build --compile --minify --target=bun-darwin-x64 index.ts -o dist/kore-darwin-x64 && bun build --compile --minify --target=bun-darwin-arm64 index.ts -o dist/kore-darwin-arm64",
+    "build:linux": "bun build --compile --minify --target=bun-linux-x64 index.ts -o dist/kore-linux-x64 && bun build --compile --minify --target=bun-linux-arm64 index.ts -o dist/kore-linux-arm64",
+    "build:all": "bun run build:macos && bun run build:linux",
+    "prepublishOnly": "bun install"
+  }
+}

@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+        include:
+          - os: macos-latest
+            target-x64: bun-darwin-x64
+            target-arm64: bun-darwin-arm64
+            platform-x64: darwin-x64
+            platform-arm64: darwin-arm64
+          - os: ubuntu-latest
+            target-x64: bun-linux-x64
+            target-arm64: bun-linux-arm64
+            platform-x64: linux-x64
+            platform-arm64: linux-arm64
+
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build x64
+        run: bun build --compile --minify --target=${{ matrix.target-x64 }} index.ts -o kore-${{ matrix.platform-x64 }}
+
+      - name: Build ARM64
+        run: bun build --compile --minify --target=${{ matrix.target-arm64 }} index.ts -o kore-${{ matrix.platform-arm64 }}
+
+      - name: Create archives
+        run: |
+          cp kore-${{ matrix.platform-x64 }} kore && tar -czf kore-${{ matrix.platform-x64 }}.tar.gz kore && rm kore
+          cp kore-${{ matrix.platform-arm64 }} kore && tar -czf kore-${{ matrix.platform-arm64 }}.tar.gz kore && rm kore
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kore-${{ matrix.platform-x64 }}
+          path: kore-${{ matrix.platform-x64 }}.tar.gz
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: kore-${{ matrix.platform-arm64 }}
+          path: kore-${{ matrix.platform-arm64 }}.tar.gz
+
+  publish-npm:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Extract version from tag
+        id: tag
+        run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Update package.json version
+        run: |
+          VERSION="${{ steps.tag.outputs.version }}"
+          bun x json -I -f package.json -e "this.version='$VERSION'"
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Publish to npm
+        uses: actions/setup-node@v4
+        with:
+          registry-url: 'https://registry.npmjs.org'
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: artifacts/**/*.tar.gz
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
